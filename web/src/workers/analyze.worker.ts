@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { toChatLines } from '../lib/ai/transcript'
 import { analyze } from '../lib/analysis/engine'
 import { loadTrainedLanguageModel } from '../lib/nlp/charngram'
 import { decodeExport } from '../lib/parser/ingest'
@@ -24,7 +25,7 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
     const analysis = analyze(parsed, {
       onProgress: (stage, p) => post({ type: 'progress', stage, p }),
     })
-    post({ type: 'done', analysis, warnings: parsed.warnings })
+    post({ type: 'done', analysis, warnings: parsed.warnings, lines: toChatLines(parsed.messages) })
   } catch (err) {
     post({ type: 'error', message: err instanceof Error ? err.message : String(err) })
   }

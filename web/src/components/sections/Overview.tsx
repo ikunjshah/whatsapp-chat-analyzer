@@ -1,73 +1,155 @@
+import { useState } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
+import { RefreshCw } from 'lucide-react'
 import type { Analysis } from '../../lib/analysis/types'
-import { displayName, fmt, fmtDate, pct, personColor } from '../../ui/theme'
-import { Dot } from '../ui'
+import { colorOf, displayName, fmt, fmtDate, fmtDuration, hourLabel, inkOn, pct } from '../../ui/theme'
+import { usePalette } from '../../ui/ThemeProvider'
+import { Chapter, CountUp, Reveal } from '../chapter'
 
 export function Overview({ a }: { a: Analysis }) {
+  const p = usePalette()
+  const reduce = useReducedMotion()
+  const [flipped, setFlipped] = useState(false)
+  const [focus, setFocus] = useState<string | null>(null)
   const t = a.totals
   const people = a.meta.participants
   const name = (n: string) => displayName(n, a.meta.selfName)
-  const facts: [string, string][] = [
-    [fmt(t.messages), 'messages'],
-    [fmt(t.words), 'words'],
-    [fmt(a.meta.activeDays), `active days out of ${fmt(a.meta.spanDays)}`],
-    [fmt(t.media), 'photos, videos and stickers'],
-    [fmt(t.emojis), 'emojis'],
-    ...(t.calls ? [[fmt(t.calls), t.calls === 1 ? 'call' : 'calls'] as [string, string]] : []),
-    [fmt(t.conversations), 'separate conversations'],
+  const focused = a.people.find((x) => x.name === focus)
+
+  const facts: [number, string][] = [
+    [t.messages, 'messages'],
+    [t.words, 'words'],
+    [a.meta.activeDays, `days with messages, out of ${fmt(a.meta.spanDays)}`],
+    [t.media, 'photos, videos and stickers'],
+    [t.emojis, 'emojis'],
+    [t.conversations, 'separate conversations'],
+    ...(t.calls ? ([[t.calls, t.calls === 1 ? 'call' : 'calls']] as [number, string][]) : []),
   ]
+
   return (
-    <section id="overview" aria-labelledby="overview-h" className="scroll-mt-24 pt-6 pb-14">
-      <p className="text-ink-2 text-[16px]">
-        {a.meta.chatType === 'group' ? 'This group is' : 'This chat is'}
-      </p>
-      <h2 id="overview-h" className="display-wide mt-1 text-[clamp(2.8rem,7vw,5.6rem)] font-bold text-balance">
-        {a.archetype.name}
-      </h2>
-      <p className="mt-4 text-[clamp(1.2rem,2vw,1.5rem)] font-medium">{a.archetype.tagline}</p>
-      <p className="text-ink-2 mt-2 max-w-[38rem] text-[17px]">{a.archetype.analogy}</p>
-      <ul className="text-ink-2 mt-6 grid max-w-[46rem] gap-x-8 gap-y-1 text-[15px] sm:grid-cols-2">
-        {a.archetype.traits.map((tr) => (
-          <li key={tr}>{tr}</li>
-        ))}
-      </ul>
-      {a.archetype.runnerUp && <p className="text-ink-3 mt-4 text-[14px]">Also shows traces of {a.archetype.runnerUp}.</p>}
+    <Chapter
+      id="overview"
+      n={1}
+      title="At a glance"
+      kicker="The whole chat in one look"
+      tint="sand"
+      narration={
+        <>
+          From {fmtDate(a.meta.firstTs)} to {fmtDate(a.meta.lastTs)}, {a.meta.chatType === 'group' ? `${people.length} of you` : 'the two of you'} sent{' '}
+          <strong>{fmt(t.messages)} messages</strong>. I’d call this chat <strong>{a.archetype.name}</strong>.
+        </>
+      }
+    >
+      <div className="grid items-start gap-10 lg:grid-cols-[1fr_1.15fr]">
+        {/* Archetype card: tap to flip between the label and what it means. */}
+        <button
+          onClick={() => setFlipped((f) => !f)}
+          aria-label={flipped ? 'Show the archetype name' : 'Show what this archetype means'}
+          className="group relative block h-[330px] w-full text-left [perspective:1200px]"
+        >
+          <motion.div
+            className="relative h-full w-full [transform-style:preserve-3d]"
+            animate={{ rotateY: flipped ? 180 : 0 }}
+            transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 120, damping: 16 }}
+          >
+            <div className="text-on-night absolute inset-0 flex flex-col justify-between rounded-[28px] p-7 [backface-visibility:hidden]" style={{ background: 'var(--color-night)' }}>
+              <span className="text-on-night/60 text-[14px]">{a.meta.chatType === 'group' ? 'This group is' : 'This chat is'}</span>
+              <div>
+                <div className="display-tall text-[clamp(2.6rem,5vw,4rem)]">{a.archetype.name}</div>
+                <p className="mt-3 text-[17px] opacity-85">{a.archetype.tagline}</p>
+              </div>
+              <span className="text-on-night/60 flex items-center gap-2 text-[13px]">
+                <RefreshCw size={13} className="transition-transform group-hover:rotate-90" /> Tap to see why
+              </span>
+            </div>
+            <div className="card absolute inset-0 flex flex-col justify-between p-7 [backface-visibility:hidden] [transform:rotateY(180deg)]">
+              <p className="display text-[clamp(1.3rem,2.2vw,1.6rem)] leading-snug font-medium">{a.archetype.analogy}</p>
+              <ul className="text-ink-2 space-y-1 text-[15px]">
+                {a.archetype.traits.map((tr) => (
+                  <li key={tr}>{tr}</li>
+                ))}
+              </ul>
+              {a.archetype.runnerUp && <span className="text-ink-3 text-[13px]">Also shows traces of {a.archetype.runnerUp}.</span>}
+            </div>
+          </motion.div>
+        </button>
 
-      <div className="mt-14 grid gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-        {facts.map(([v, l], i) => (
-          <div key={l} className={i === 0 ? 'sm:col-span-2 lg:col-span-1' : ''}>
-            <div className={`numeral leading-none font-semibold ${i === 0 ? 'text-[clamp(3rem,6vw,4.6rem)]' : 'text-[clamp(2rem,3.4vw,2.8rem)]'}`}>{v}</div>
-            <div className="text-ink-2 mt-2 text-[15px]">{l}</div>
-          </div>
-        ))}
-      </div>
-      <p className="text-ink-3 mt-6 text-[14px]">
-        From {fmtDate(a.meta.firstTs)} to {fmtDate(a.meta.lastTs)}.
-      </p>
-
-      <div className="mt-12">
-        <h3 className="text-[17px] font-semibold">Who talks how much</h3>
-        <div className="mt-4 flex h-4 gap-[2px]" role="img" aria-label={a.people.map((p) => `${name(p.name)} ${pct(p.messages / t.messages)}`).join(', ')}>
-          {a.people.map((p, i) => (
-            <div
-              key={p.name}
-              title={`${name(p.name)}: ${fmt(p.messages)} messages`}
-              className={`${i === 0 ? 'rounded-l-full' : ''} ${i === a.people.length - 1 ? 'rounded-r-full' : ''}`}
-              style={{ width: `${(p.messages / t.messages) * 100}%`, background: personColor(people, p.name) }}
-            />
+        <div className="grid grid-cols-2 gap-x-8 gap-y-7 sm:grid-cols-3">
+          {facts.map(([v, l], i) => (
+            <Reveal key={l} delay={i * 0.05} className={i === 0 ? 'col-span-2 sm:col-span-3' : ''}>
+              <div className={`numeral leading-none font-semibold ${i === 0 ? 'text-[clamp(3.6rem,8vw,6rem)]' : 'text-[clamp(2rem,3.6vw,2.8rem)]'}`}>
+                <CountUp value={v} />
+              </div>
+              <div className="text-ink-2 mt-1.5 text-[15px]">{l}</div>
+            </Reveal>
           ))}
         </div>
-        <ul className="mt-4 flex flex-wrap gap-x-7 gap-y-2 text-[15px]">
-          {a.people.map((p) => (
-            <li key={p.name} className="flex items-center gap-2">
-              <Dot color={personColor(people, p.name)} />
-              <span className="font-medium">{name(p.name)}</span>
-              <span className="text-ink-2 numeral">
-                {fmt(p.messages)} ({pct(p.messages / t.messages)})
-              </span>
+      </div>
+
+      <div className="mt-14">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-[17px] font-semibold">Who talks how much</h3>
+          <span className="text-ink-3 text-[13px]">Pick a person to see their profile</span>
+        </div>
+        <div className="mt-4 flex h-12 gap-[3px]" role="group" aria-label="Share of messages per person">
+          {a.people.map((x, i) => {
+            const share = x.messages / Math.max(1, t.messages)
+            const dim = focus && focus !== x.name
+            return (
+              <motion.button
+                key={x.name}
+                onClick={() => setFocus(focus === x.name ? null : x.name)}
+                aria-pressed={focus === x.name}
+                aria-label={`${name(x.name)}: ${fmt(x.messages)} messages, ${pct(share)}`}
+                initial={reduce ? false : { scaleX: 0 }}
+                whileInView={{ scaleX: 1 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.9, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
+                style={{ width: `${share * 100}%`, background: colorOf(p, people, x.name), originX: 0, opacity: dim ? 0.3 : 1 }}
+                className={`relative min-w-[6px] overflow-hidden text-left transition-opacity ${i === 0 ? 'rounded-l-2xl' : ''} ${i === a.people.length - 1 ? 'rounded-r-2xl' : ''}`}
+              >
+                {share > 0.12 && <span className="absolute inset-y-0 left-3 flex items-center text-[14px] font-semibold" style={{ color: inkOn(colorOf(p, people, x.name)) }}>{name(x.name)}</span>}
+              </motion.button>
+            )
+          })}
+        </div>
+        <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-[14px]">
+          {a.people.map((x) => (
+            <li key={x.name}>
+              <button onClick={() => setFocus(focus === x.name ? null : x.name)} className={`flex items-center gap-2 ${focus && focus !== x.name ? 'opacity-50' : ''}`}>
+                <span className="size-2.5 rounded-full" style={{ background: colorOf(p, people, x.name) }} />
+                <span className="font-medium">{name(x.name)}</span>
+                <span className="text-ink-3 numeral">{pct(x.messages / Math.max(1, t.messages))}</span>
+              </button>
             </li>
           ))}
         </ul>
+        {focused && (
+          <motion.div
+            key={focused.name}
+            initial={reduce ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="card mt-5 grid gap-6 p-6 sm:grid-cols-4"
+            style={{ borderTop: `4px solid ${colorOf(p, people, focused.name)}` }}
+          >
+            {[
+              [fmt(focused.messages), 'messages'],
+              [focused.avgWords.toFixed(1), 'words per message'],
+              [fmtDuration(focused.replyMedianMs), 'typical reply'],
+              [hourLabel(focused.peakHour), 'busiest hour'],
+              [fmt(focused.initiations), 'conversations started'],
+              [fmt(focused.media), 'media shared'],
+              [focused.topEmojis.slice(0, 3).map((e) => e.key).join(' ') || '–', 'favourite emojis'],
+              [focused.distinctive[0]?.word ?? focused.topWords[0]?.key ?? '–', 'signature word'],
+            ].map(([v, l]) => (
+              <div key={l}>
+                <div className="numeral text-[26px] leading-none font-semibold">{v}</div>
+                <div className="text-ink-3 mt-1 text-[13px]">{l}</div>
+              </div>
+            ))}
+          </motion.div>
+        )}
       </div>
-    </section>
+    </Chapter>
   )
 }

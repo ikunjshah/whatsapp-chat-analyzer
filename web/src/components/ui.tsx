@@ -43,7 +43,7 @@ export function Term({ k, children }: { k: GlossaryKey; children?: ReactNode }) 
         {children ?? g.term}
       </button>
       {open && (
-        <span role="tooltip" id={id} className="bg-ink absolute top-full left-0 z-30 mt-2 w-72 rounded-xl px-4 py-3 text-left text-[14px] leading-snug font-normal text-white shadow-xl">
+        <span role="tooltip" id={id} className="bg-ink text-on-ink absolute top-full left-0 z-30 mt-2 w-72 rounded-xl px-4 py-3 text-left text-[14px] leading-snug font-normal shadow-xl">
           {g.def}
         </span>
       )}

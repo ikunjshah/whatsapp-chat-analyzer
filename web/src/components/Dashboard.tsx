@@ -1,8 +1,11 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Play, RotateCcw } from 'lucide-react'
+import { BookOpen, MessagesSquare, Play, RotateCcw } from 'lucide-react'
+import type { ChatLine } from '../lib/ai/transcript'
 import type { Analysis } from '../lib/analysis/types'
 import { displayName, fmtDate } from '../ui/theme'
+import { ThemeToggle } from './chapter'
 import { Overview } from './sections/Overview'
+import { AskAI } from './sections/AskAI'
 import { Rhythm } from './sections/Rhythm'
 import { Language } from './sections/Language'
 import { Words } from './sections/Words'
@@ -11,15 +14,23 @@ import { Group } from './sections/Group'
 import { Conversations } from './sections/Conversations'
 
 const Story = lazy(() => import('./Story').then((m) => ({ default: m.Story })))
+type Tab = 'story' | 'ask'
 
-export function Dashboard({ a, warnings, onReset }: { a: Analysis; warnings: string[]; onReset: () => void }) {
+export function Dashboard({ a, lines, warnings, onReset }: { a: Analysis; lines: ChatLine[]; warnings: string[]; onReset: () => void }) {
+  const [tab, setTabState] = useState<Tab>(() => (location.hash === '#ask' ? 'ask' : 'story'))
   const [story, setStory] = useState(false)
   const [active, setActive] = useState('overview')
   const people = a.meta.participants
   const title = a.meta.title ?? (people.length === 2 ? `${displayName(people[0], a.meta.selfName)} & ${displayName(people[1], a.meta.selfName)}` : `${people.length} people`)
 
-  const nav = [
-    ['overview', 'Overview'],
+  const setTab = (t: Tab) => {
+    setTabState(t)
+    history.replaceState(null, '', t === 'ask' ? '#ask' : '#')
+    window.scrollTo({ top: 0 })
+  }
+
+  const chapters = [
+    ['overview', 'At a glance'],
     ['rhythm', 'Rhythm'],
     ['language', 'Language'],
     ['words', 'Words & emoji'],
@@ -28,69 +39,106 @@ export function Dashboard({ a, warnings, onReset }: { a: Analysis; warnings: str
   ] as const
 
   useEffect(() => {
+    if (tab !== 'story') return
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) if (e.isIntersecting) setActive(e.target.id)
       },
-      { rootMargin: '-30% 0px -60% 0px' },
+      { rootMargin: '-35% 0px -55% 0px' },
     )
-    nav.forEach(([id]) => {
+    chapters.forEach(([id]) => {
       const el = document.getElementById(id)
       if (el) io.observe(el)
     })
     return () => io.disconnect()
-  }, [a])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [a, tab])
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-40 border-b border-[#e1e3eb] bg-[#f3f4f7]/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[1240px] items-center gap-4 px-5 py-3 sm:px-8">
-          <button onClick={onReset} className="display-wide text-[22px] font-bold" aria-label="Vaato home, analyze another chat">
-            vaato
+      <header className="sticky top-0 z-40 mx-auto max-w-[1320px] px-3 pt-3 pb-2 sm:px-5" style={{ background: 'linear-gradient(var(--color-paper) 65%, transparent)' }}>
+        <div className="card flex items-center gap-3 !rounded-[18px] px-3 py-2 sm:gap-4 sm:px-4">
+          <button onClick={onReset} className="flex items-center gap-2" aria-label="Vaato home, analyze another chat">
+            <img src="/favicon.svg" alt="" width={30} height={30} className="size-[30px]" />
+            <span className="display-wide hidden text-[22px] sm:inline">vaato</span>
           </button>
-          <div className="min-w-0 flex-1">
+          <div className="hidden min-w-0 flex-1 sm:block">
             <div className="truncate text-[16px] font-semibold">{title}</div>
             <div className="text-ink-3 truncate text-[13px]">
               {a.meta.chatType === 'group' ? 'Group chat' : 'Personal chat'}, {fmtDate(a.meta.firstTs, { month: 'short', year: 'numeric' })} to {fmtDate(a.meta.lastTs, { month: 'short', year: 'numeric' })}
             </div>
           </div>
-          <button onClick={() => setStory(true)} className="bg-ink flex items-center gap-2 rounded-full px-4 py-2 text-[15px] font-medium text-white">
-            <Play size={15} fill="currentColor" /> <span className="hidden sm:inline">Play story</span><span className="sm:hidden">Story</span>
-          </button>
-          <button onClick={onReset} className="text-ink-2 hover:text-ink hidden items-center gap-2 text-[15px] md:flex">
-            <RotateCcw size={15} /> Another chat
-          </button>
+          <div role="tablist" aria-label="View" className="bg-wash mx-auto flex rounded-[12px] p-1 sm:mx-0">
+            {(
+              [
+                ['story', 'Story', BookOpen],
+                ['ask', 'Ask the chat', MessagesSquare],
+              ] as const
+            ).map(([t, label, Icon]) => (
+              <button
+                key={t}
+                role="tab"
+                aria-selected={tab === t}
+                onClick={() => setTab(t)}
+                className={`flex items-center gap-1.5 rounded-[9px] px-3.5 py-1.5 text-[14px] font-semibold transition-colors ${tab === t ? 'bg-surface text-ink shadow-sm' : 'text-ink-2 hover:text-ink'}`}
+              >
+                <Icon size={15} /> {label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setStory(true)} className="btn btn-ink !px-3 !py-2 !text-[14px] sm:!px-4" title="Play your chat as a story">
+              <Play size={14} fill="currentColor" /> <span className="hidden md:inline">Your story</span>
+            </button>
+            <div className="hidden sm:block">
+              <ThemeToggle />
+            </div>
+            <button onClick={onReset} className="text-ink-2 hover:text-ink hidden items-center gap-1.5 text-[14px] xl:flex">
+              <RotateCcw size={14} /> Another chat
+            </button>
+          </div>
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-[1240px] gap-10 px-5 sm:px-8 lg:grid-cols-[170px_1fr]">
-        <nav aria-label="Sections" className="hidden lg:block">
-          <ul className="sticky top-24 space-y-1 pt-8 text-[15px]">
-            {nav.map(([id, label]) => (
-              <li key={id}>
-                <a href={`#${id}`} aria-current={active === id ? 'true' : undefined} className={`block border-l-2 py-1 pl-3 transition-colors ${active === id ? 'border-ink text-ink font-semibold' : 'text-ink-2 hover:text-ink border-transparent'}`}>
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <main className="min-w-0 pb-24">
-          {warnings.length > 0 && (
-            <div role="status" className="mt-6 rounded-2xl bg-[#fff6e0] px-5 py-3 text-[15px] text-[#6b4500]">
-              {warnings.join(' ')}
-            </div>
-          )}
-          <Overview a={a} />
-          <Rhythm a={a} />
-          <Language a={a} />
-          <Words a={a} />
-          {a.personal ? <Relationship a={a} /> : a.group ? <Group a={a} /> : null}
-          <Conversations a={a} />
-          <footer className="text-ink-3 border-t border-[#e1e3eb] pt-8 text-[14px]">
-            Analyzed on this device in your browser. Closing this tab clears everything. Language model: {a.meta.languageModel}. Mood model: {a.meta.moodModel}.
-          </footer>
+      {tab === 'story' ? (
+        <div className="mx-auto grid max-w-[1320px] gap-6 px-3 pt-2 sm:px-5 lg:grid-cols-[150px_1fr]">
+          <nav aria-label="Chapters" className="hidden lg:block">
+            <ol className="sticky top-28 space-y-0.5 pt-8 text-[14px]">
+              {chapters.map(([id, label], i) => (
+                <li key={id}>
+                  <a href={`#${id}`} aria-current={active === id ? 'true' : undefined} className={`group flex items-center gap-3 py-1.5 transition-colors ${active === id ? 'text-ink font-semibold' : 'text-ink-3 hover:text-ink'}`}>
+                    <span className={`numeral grid size-6 place-items-center rounded-full text-[12px] transition-colors ${active === id ? 'bg-ink text-on-ink' : 'bg-wash'}`}>{i + 1}</span>
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+          <main className="min-w-0 pb-24">
+            {warnings.length > 0 && (
+              <div role="status" className="bg-warn text-warn-ink mt-6 rounded-2xl px-5 py-3 text-[15px]">
+                {warnings.join(' ')}
+              </div>
+            )}
+            <Overview a={a} />
+            <Rhythm a={a} lines={lines} />
+            <Language a={a} lines={lines} />
+            <Words a={a} lines={lines} />
+            {a.personal ? <Relationship a={a} /> : a.group ? <Group a={a} lines={lines} /> : null}
+            <Conversations a={a} lines={lines} />
+            <footer className="text-ink-3 px-2 pt-10 text-[14px]">
+              Analyzed on this device in your browser. Nothing leaves it unless you connect Gemini in “Ask the chat”. Closing this tab clears everything. Language model: {a.meta.languageModel}. Mood model: {a.meta.moodModel}.
+            </footer>
+          </main>
+        </div>
+      ) : (
+        <main className="mx-auto max-w-[1320px] px-3 pb-24 sm:px-5">
+          <AskAI a={a} lines={lines} />
         </main>
+      )}
+
+      <div className="fixed right-4 bottom-4 z-30 sm:hidden">
+        <ThemeToggle />
       </div>
       {story && (
         <Suspense fallback={null}>

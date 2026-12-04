@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "^5.3.0",
+    "@fontsource-variable/figtree": "^5.3.0",
     "@fontsource/mukta": "^5.3.0",
     "@fontsource/mukta-vaani": "^5.3.0",
     "echarts": "^6.1.0",

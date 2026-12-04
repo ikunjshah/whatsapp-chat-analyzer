@@ -1,29 +1,110 @@
-@import '@fontsource-variable/anek-latin/standard.css';
+@import '@fontsource-variable/figtree/index.css';
 @import '@fontsource/mukta-vaani/400.css';
-@import '@fontsource/mukta-vaani/500.css';
 @import '@fontsource/mukta-vaani/600.css';
 @import '@fontsource/mukta/400.css';
 @import '@fontsource/mukta/600.css';
 @import 'tailwindcss';
 
-@theme {
-  --color-paper: #f3f4f7;
-  --color-surface: #ffffff;
-  --color-ink: #161a33;
-  --color-ink-2: #4a4f6a;
-  --color-ink-3: #7c8199;
-  --color-line: #e1e3eb;
-  --color-wash: #e9ebf2;
+/* `dark:` follows the in-app theme toggle, not just the OS setting. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-  /* Language identity — validated as a set (all-pairs CVD ΔE ≥ 9.6). */
+@theme {
+  /* Warm, paper-like neutrals. */
+  --color-paper: #fdfcf9;
+  --color-surface: #ffffff;
+  --color-ink: #121212;
+  --color-ink-2: #4b4a46;
+  --color-ink-3: #6b6962;
+  --color-line: #e9e6df;
+  --color-wash: #f3f2ed;
+
+  /* Pastel stages that each chapter sits on. */
+  --color-tint-sky: #e7f0ff;
+  --color-tint-lime: #f2f8cf;
+  --color-tint-sand: #f6f2ea;
+  --color-tint-blush: #fdebef;
+  --color-tint-mint: #e3f4ec;
+  --color-tint-lilac: #eeeafd;
+  --color-lime: #d4ef3f;
+  --color-cobalt: #2f5bea;
+  --color-cobalt-ink: #2f5bea;
+
+  /* Language identity, validated as a set (all-pairs CVD ΔE ≥ 9.6 on white). */
   --color-en: #2f5bea;
   --color-gu-latn: #e39b00;
   --color-hi-latn: #d2336f;
   --color-gu: #8a5800;
   --color-hi: #8e1f52;
 
-  --font-display: 'Anek Latin Variable', 'Mukta Vaani', 'Mukta', system-ui, sans-serif;
-  --font-body: 'Mukta Vaani', 'Mukta', system-ui, sans-serif;
+  --color-on-ink: #ffffff;
+  --color-alert: #fdecf2;
+  --color-alert-ink: #8e1f52;
+  --color-warn: #fff6e0;
+  --color-warn-ink: #6b4500;
+  --color-scrim: rgb(18 18 18 / 0.55);
+  --color-bubble-in: #ffffff;
+  --color-bubble-out: #d9fdd3;
+  --color-night: #15204a;
+  --color-on-night: #f3f2ee;
+
+  /* The phone: a familiar messaging look, drawn from scratch (no logos). */
+  --color-wa-bar: #075e54;
+  --color-wa-bar-ink: #ffffff;
+  --color-wa-wall: #efeae2;
+  --color-wa-in: #ffffff;
+  --color-wa-out: #d9fdd3;
+  --color-wa-ink: #111b21;
+  --color-wa-meta: #667781;
+  --color-wa-meta-out: #667781;
+  --color-wa-tick: #53bdeb;
+  --color-wa-accent: #00a884;
+  --color-wa-input: #f0f2f5;
+
+  --font-display: 'Figtree Variable', 'Mukta Vaani', 'Mukta', system-ui, sans-serif;
+  --font-body: 'Figtree Variable', 'Mukta Vaani', 'Mukta', system-ui, sans-serif;
+}
+
+/* Dark theme: same names. Language and person colours re-validated on the dark surface. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-paper: #0f0f11;
+  --color-surface: #19191d;
+  --color-ink: #f3f2ee;
+  --color-ink-2: #bbb9b2;
+  --color-ink-3: #8a8881;
+  --color-line: #2b2b31;
+  --color-wash: #232328;
+  --color-tint-sky: #121a2c;
+  --color-tint-lime: #191d0f;
+  --color-tint-sand: #1b1a16;
+  --color-tint-blush: #23151a;
+  --color-tint-mint: #0f1f19;
+  --color-tint-lilac: #1a1630;
+  --color-en: #5a77f2;
+  --color-gu-latn: #c08410;
+  --color-hi-latn: #d8467e;
+  --color-gu: #8f8a1c;
+  --color-hi: #8d63e6;
+  --color-on-ink: #121212;
+  --color-alert: #3a1526;
+  --color-alert-ink: #f5a3c2;
+  --color-warn: #3a2c0c;
+  --color-warn-ink: #f5d08a;
+  --color-scrim: rgb(0 0 0 / 0.7);
+  --color-bubble-in: #202c33;
+  --color-bubble-out: #005c4b;
+  --color-night: #111a3d;
+  --color-on-night: #f3f2ee;
+  --color-wa-bar: #202c33;
+  --color-wa-bar-ink: #e9edef;
+  --color-wa-wall: #0b141a;
+  --color-wa-in: #202c33;
+  --color-wa-out: #005c4b;
+  --color-wa-ink: #e9edef;
+  --color-wa-meta: #8696a0;
+  --color-wa-meta-out: #99beb7;
+  --color-cobalt-ink: #8ea7ff;
+  --color-wa-input: #2a3942;
 }
 
 @layer base {
@@ -40,46 +121,191 @@
     min-height: 100dvh;
   }
   :focus-visible {
-    outline: 2.5px solid var(--color-en);
+    outline: 2.5px solid var(--color-cobalt);
     outline-offset: 3px;
-    border-radius: 6px;
+    border-radius: 8px;
   }
   ::selection {
-    background: color-mix(in srgb, var(--color-gu-latn) 35%, transparent);
+    background: color-mix(in srgb, var(--color-lime) 70%, transparent);
   }
 }
 
 @layer components {
+  /* Type: one family, set tight like a product site. */
   .display {
     font-family: var(--font-display);
-    font-stretch: 112%;
-    letter-spacing: -0.02em;
-    line-height: 0.98;
+    font-weight: 560;
+    letter-spacing: -0.03em;
+    line-height: 1.02;
+  }
+  .display-tall {
+    font-family: var(--font-display);
+    font-weight: 580;
+    letter-spacing: -0.045em;
+    line-height: 0.96;
   }
   .display-wide {
     font-family: var(--font-display);
-    font-stretch: 125%;
-    letter-spacing: -0.03em;
-    line-height: 0.92;
+    font-weight: 760;
+    letter-spacing: -0.05em;
+    line-height: 0.95;
   }
   .numeral {
     font-family: var(--font-display);
-    font-stretch: 88%;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.035em;
   }
+
+  /* Surfaces */
+  .card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 22px;
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.04),
+      0 16px 40px -28px rgb(0 0 0 / 0.25);
+  }
+  .stage {
+    position: relative;
+    isolation: isolate;
+    border-radius: 36px;
+    overflow: hidden;
+  }
+  /* Film grain for the clay look. Static image: costs nothing while scrolling. */
+  .grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.22;
+    mix-blend-mode: multiply;
+  }
+  :root[data-theme='dark'] .grain::after {
+    mix-blend-mode: overlay;
+    opacity: 0.35;
+  }
+
+  /* Buttons and tags, Clay-style: soft rectangles, not pills. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 12px;
+    padding: 0.7rem 1.15rem;
+    font-weight: 560;
+    font-size: 15px;
+    line-height: 1.2;
+    transition:
+      transform 180ms ease,
+      background-color 180ms ease,
+      opacity 180ms ease;
+  }
+  .btn:hover {
+    transform: translateY(-1px);
+  }
+  .btn:active {
+    transform: translateY(0);
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    transform: none;
+  }
+  .btn-ink {
+    background: var(--color-ink);
+    color: var(--color-on-ink);
+  }
+  .btn-soft {
+    background: var(--color-wash);
+    color: var(--color-ink);
+  }
+  .btn-soft:hover {
+    background: color-mix(in srgb, var(--color-wash) 80%, var(--color-ink) 8%);
+  }
+  .btn-lime {
+    background: var(--color-lime);
+    color: #121212;
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    border-radius: 999px;
+    padding: 0.3rem 0.75rem 0.3rem 0.35rem;
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+  }
+  .tag-dot {
+    display: grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--color-cobalt);
+  }
+
   /* A language-tagged word: the product's visual signature. */
+  /* Underline in the language colour; the text keeps most of the ink so light hues stay readable. */
   .tok {
-    background-image: linear-gradient(currentColor, currentColor);
+    color: color-mix(in srgb, var(--tok, currentColor) 62%, currentColor);
+    background-image: linear-gradient(var(--tok, currentColor), var(--tok, currentColor));
     background-repeat: no-repeat;
     background-position: 0 100%;
     background-size: 100% 0.14em;
     padding-bottom: 0.06em;
-    transition: background-size 380ms cubic-bezier(0.2, 0.7, 0.2, 1), color 380ms;
+    transition:
+      background-size 380ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      color 380ms;
   }
   .tok[data-pending='true'] {
     background-size: 0% 0.14em;
-    color: var(--color-ink) !important;
+    color: inherit;
+  }
+
+  /* Floating clay objects: compositor-only animation, so they stay smooth. */
+  .float-a {
+    animation: float-a 7s ease-in-out infinite;
+  }
+  .float-b {
+    animation: float-b 9s ease-in-out infinite;
+  }
+  .float-c {
+    animation: float-c 8s ease-in-out infinite;
+  }
+}
+
+@keyframes float-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) rotate(6deg);
+  }
+}
+@keyframes float-b {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-4deg);
+  }
+  50% {
+    transform: translate3d(6px, 12px, 0) rotate(4deg);
+  }
+}
+@keyframes float-c {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-8px, -8px, 0) scale(1.05);
   }
 }
 
@@ -88,6 +314,7 @@
   *::before,
   *::after {
     animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
 }

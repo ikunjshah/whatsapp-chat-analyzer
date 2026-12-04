@@ -11,12 +11,15 @@
 - **Personal chats:** who starts conversations, reply rhythm, effort balance, style sync (Linguistic Style Matching), emoji echo, language follow, double texts, support moments, longest wait.
 - **Group chats:** a reply network, roles (The Spark, The Reviver, Night Owl, The Glue…), closest pairs by affinity, participation spread, and the moments everyone talked at once.
 - **Both:** timelines, a weekday × hour heatmap, catchphrases (log-odds with an informative Dirichlet prior), phrases on repeat, emoji stats that count 🤦‍♂️ as one emoji, conversations with keywords, mood by month, and a relationship "archetype".
+- **Ask the chat (optional, Gemini):** a structured summary (timeline, recurring topics, people, moments worth remembering) and questions in English, Gujarati or Hindi. Short chats are sent whole; long ones send only the conversations relevant to each question, found with BM25 over model-expanded multilingual keywords, and very long chats are summarised in parts. Counts and timings come from Vaato's own statistics rather than the model, and every answer cites days you can click to read the original messages.
 - **Story mode:** swipeable cards you can save as images.
 - **Share straight from WhatsApp** on Android: install the site, then Export chat → Share → Vaato.
 
 ## Privacy
 
-Parsing, analysis and model inference all run on the device, in a Web Worker. The deployed site sends a Content-Security-Policy with `connect-src 'self'`, so the page cannot send data to any other server. Sample chats in the demo are synthetic.
+Parsing, analysis and model inference all run on the device, in a Web Worker. The deployed site's Content-Security-Policy only lets the page connect to its own origin and to Google's Gemini API, so it cannot send data anywhere else. Sample chats in the demo are synthetic.
+
+The one feature that sends chat text off the device is the optional **Ask the chat** panel. It is off until the user pastes their own Gemini API key and ticks a consent box; requests then go straight from the browser to Google, with emails, phone numbers, link paths and key- or password-like strings removed first. The key stays in the browser (this tab by default) and is never bundled into the site.
 
 ## Architecture
 
@@ -24,6 +27,7 @@ Parsing, analysis and model inference all run on the device, in a Web Worker. Th
 web/                         React + TypeScript + Vite, deployed to Netlify
   src/lib/parser/            export parser (Android/iOS/locales) + zip ingest
   src/lib/nlp/               tokenizer, language ID runtime, stop words, mood baseline
+  src/lib/ai/                Gemini client, redaction, transcript chunking, BM25 retrieval, prompts
   src/lib/analysis/          stats, conversations, personal + group insights, archetypes
   src/workers/               analysis runs off the main thread
   src/components/            landing page, dashboard sections, story mode

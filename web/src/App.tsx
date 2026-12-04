@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import type { ChatLine } from './lib/ai/transcript'
 import type { Analysis } from './lib/analysis/types'
 import { Landing } from './components/Landing'
 import { runAnalysis, type WorkerRequest } from './workers/protocol'
@@ -6,7 +7,7 @@ import { runAnalysis, type WorkerRequest } from './workers/protocol'
 type State =
   | { kind: 'idle'; error: string | null }
   | { kind: 'working'; stage: string; p: number }
-  | { kind: 'ready'; analysis: Analysis; warnings: string[] }
+  | { kind: 'ready'; analysis: Analysis; warnings: string[]; lines: ChatLine[] }
 
 const MIN_PROCESSING_MS = 900
 const Dashboard = lazy(() => import('./components/Dashboard').then((m) => ({ default: m.Dashboard })))
@@ -66,7 +67,7 @@ export default function App() {
   if (state.kind === 'ready')
     return (
       <Suspense fallback={<Processing stage="Drawing the charts" p={1} />}>
-        <Dashboard a={state.analysis} warnings={state.warnings} onReset={() => setState({ kind: 'idle', error: null })} />
+        <Dashboard a={state.analysis} lines={state.lines} warnings={state.warnings} onReset={() => setState({ kind: 'idle', error: null })} />
       </Suspense>
     )
   if (state.kind === 'working') return <Processing stage={state.stage} p={state.p} />
