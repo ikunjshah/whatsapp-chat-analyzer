@@ -1,34 +1,57 @@
-# WhatsApp Chat Analyzer
-This is a Python-based WhatsApp chat analyzer that provides insights and statistics about a WhatsApp chat history. It is hosted on Streamlit, a web application framework for creating interactive data visualizations.
+# Vaato: WhatsApp chat analyzer
 
-## Images
-![ss-1](https://github.com/ikunjshah/whatsapp-chat-analyzer/assets/74229403/e27e1acc-7b77-4850-97e6-a3e77f46c64b)
-![ss-2](https://github.com/ikunjshah/whatsapp-chat-analyzer/assets/74229403/26841aaa-ac8a-4e36-be37-b299ab91a3aa)
+**Vaato** (Gujarati for "conversations") reads an exported WhatsApp chat and shows its rhythm, its mix of English, Gujarati and Hindi, and how the people in it relate. It handles personal chats and groups differently, and everything runs in the browser: the chat is never uploaded.
 
-## Features
-<ul>
-<li>Chat Import: Upload your WhatsApp chat export file in plain text format (.txt) to analyze the chat history.</li>
-<li>User Statistics: View statistics about each participant in the chat, such as the number of messages sent, average message length, and activity timeline.</li?
-<li>Message Analysis: Analyze the sentiment of messages using Natural Language Processing (NLP) techniques.</li>
-<li>Word Cloud: Generate a word cloud to visualize the most frequently used words in the chat.</li>
-<li>Interactive Visualizations: Explore interactive plots and graphs to gain insights into the chat history.</li>
-</ul>
+> The original Streamlit version of this project is preserved under the [`v1`](../../tree/v1) tag.
 
-## Prerequisites
-Make sure you have the following software installed:
-<ul>
- <li>Python 3.6+</li>
- <li>pip (Python package manager)</li>
- <li>URL Extractor</li>
- <li>Emoji Module</li>
- <li>Streamlit</li>
- <li>NLTK</li>
- </ul>
+## What it does
+
+- **Reads any export.** Android and iOS formats, 12/24-hour clocks, every common date order (worked out from the whole file), multi-line messages, system notices, media placeholders, edits, deletions, calls, polls and `.zip` exports.
+- **Tags every word by language** with a model trained for code-mixed chat: English, Hindi and Gujarati, including Hindi and Gujarati typed in English letters. Then picks the right stop words for the languages it found, plus stop words learned from the chat itself.
+- **Personal chats:** who starts conversations, reply rhythm, effort balance, style sync (Linguistic Style Matching), emoji echo, language follow, double texts, support moments, longest wait.
+- **Group chats:** a reply network, roles (The Spark, The Reviver, Night Owl, The Glue…), closest pairs by affinity, participation spread, and the moments everyone talked at once.
+- **Both:** timelines, a weekday × hour heatmap, catchphrases (log-odds with an informative Dirichlet prior), phrases on repeat, emoji stats that count 🤦‍♂️ as one emoji, conversations with keywords, mood by month, and a relationship "archetype".
+- **Story mode:** swipeable cards you can save as images.
+- **Share straight from WhatsApp** on Android: install the site, then Export chat → Share → Vaato.
+
+## Privacy
+
+Parsing, analysis and model inference all run on the device, in a Web Worker. The deployed site sends a Content-Security-Policy with `connect-src 'self'`, so the page cannot send data to any other server. Sample chats in the demo are synthetic.
+
+## Architecture
+
+```
+web/                         React + TypeScript + Vite, deployed to Netlify
+  src/lib/parser/            export parser (Android/iOS/locales) + zip ingest
+  src/lib/nlp/               tokenizer, language ID runtime, stop words, mood baseline
+  src/lib/analysis/          stats, conversations, personal + group insights, archetypes
+  src/workers/               analysis runs off the main thread
+  src/components/            landing page, dashboard sections, story mode
+training/                    PyTorch pipeline for the language identifier (see training/README.md)
+```
+
+The language identifier is a fastText-style character n-gram network trained in PyTorch on Google's Dakshina corpus, Tatoeba English sentences and a hand-written, word-labelled corpus of code-mixed chat (with augmentation). It is exported as a 2.4 MB int8 binary and run by a small TypeScript inference engine, blended with curated word lists. Tests check the Python and TypeScript feature hashing agree exactly, and that the browser reproduces PyTorch's probabilities.
+
+| Held-out test set | Word-list baseline | Vaato model |
+|---|---|---|
+| Code-mixed chat messages | 70.8% | **88.9%** |
+| Romanized Hindi/Gujarati sentences (Dakshina) | 33.0% | **94.1%** |
+| English sentences (Tatoeba) | 83.0% | **98.8%** |
+
+Details, caveats and how to reproduce: [training/README.md](training/README.md).
+
+## Develop
+
+```bash
+cd web
+npm install
+npm run dev        # http://localhost:5173
+npm test           # parser, language ID, parity tests
+npm run build
+```
+
+Netlify builds from `netlify.toml` (base `web`, publish `dist`).
 
 ## License
-This project is licensed under the MIT License.
 
-## Disclaimer
-Please note that this chat analyzer only works with WhatsApp chat exports in plain text format. The formatting and structure of other chat exports may not be compatible.
-
-Before using this application, ensure that you have the necessary permissions and consent from all participants in the chat to analyze and process the chat history data. Respect privacy and adhere to data protection laws and regulations.
+MIT. Analyze only chats you have the right to analyze, and get consent from the people in them.

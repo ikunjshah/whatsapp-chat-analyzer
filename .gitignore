@@ -1,0 +1,24 @@
+# Dependencies and builds
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Training data and runs stay local. gold/ may contain real chats: never commit it.
+training/data/
+training/runs/
+
+# Exported chats used for local testing
+*.chat.txt
+_chat.txt
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+.claude/settings.local.json

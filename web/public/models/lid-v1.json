@@ -1,0 +1,67 @@
+{
+  "name": "lid-v1",
+  "classes": [
+    "en",
+    "hi",
+    "gu"
+  ],
+  "binary": "lid-v1.bin",
+  "version": 1,
+  "buckets": 65536,
+  "dim": 32,
+  "hidden": 64,
+  "ngram": [
+    1,
+    4
+  ],
+  "trainedOn": {
+    "messages": 20900,
+    "tokens": 195218
+  },
+  "metrics": {
+    "dev": {
+      "all": {
+        "accuracy": 0.944878186435895,
+        "macro_f1": 0.9454040280214459,
+        "tokens": 10631
+      },
+      "corpus": {
+        "accuracy": 0.8701298701298701,
+        "macro_f1": 0.8664105184549152,
+        "tokens": 616
+      },
+      "dakshina": {
+        "accuracy": 0.93288876276958,
+        "macro_f1": 0.6248587010632519,
+        "tokens": 7048
+      },
+      "tatoeba": {
+        "accuracy": 0.9888776541961577,
+        "macro_f1": 0.33146924250127097,
+        "tokens": 2967
+      }
+    },
+    "test": {
+      "all": {
+        "accuracy": 0.9418375394321766,
+        "macro_f1": 0.9427324862859695,
+        "tokens": 10144
+      },
+      "corpus": {
+        "accuracy": 0.8682634730538922,
+        "macro_f1": 0.8606403013182674,
+        "tokens": 668
+      },
+      "dakshina": {
+        "accuracy": 0.9324283559577677,
+        "macro_f1": 0.625682126142238,
+        "tokens": 6630
+      },
+      "tatoeba": {
+        "accuracy": 0.9810260014054814,
+        "macro_f1": 0.3301407118363486,
+        "tokens": 2846
+      }
+    }
+  }
+}
