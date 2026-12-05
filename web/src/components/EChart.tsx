@@ -24,6 +24,8 @@ function base(p: Palette) {
     textStyle: { fontFamily: 'Mukta Vaani, system-ui, sans-serif', color: p.ink2 },
     legend: { textStyle: { color: p.ink2 } },
     tooltip: {
+      // Keep tooltips inside the chart on small screens.
+      confine: true,
       backgroundColor: p.name === 'dark' ? '#eceef8' : '#161a33',
       borderWidth: 0,
       padding: [8, 12],
@@ -82,5 +84,7 @@ export function EChart({
     chart.current?.setOption(merged, true)
   }, [option, p])
 
-  return <div ref={el} role="img" aria-label={label} style={{ height, width: '100%' }} />
+  // contain: inline-size stops the drawn SVG from feeding back into its parent's width;
+  // without it, a chart in an auto-sized grid column could grow on every resize.
+  return <div ref={el} role="img" aria-label={label} style={{ height, width: '100%', minWidth: 0, contain: 'inline-size' }} />
 }

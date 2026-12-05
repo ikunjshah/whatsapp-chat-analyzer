@@ -81,7 +81,8 @@ export function Phone({
 
         {/* front: bezel + screen */}
         <div className={`absolute inset-0 rounded-[52px] bg-[#0c0d10] p-[10px] ${highlight ? 'ring-cobalt ring-4' : ''}`} style={{ transform: 'translateZ(0px)' }}>
-          <div className="relative flex h-full flex-col overflow-hidden rounded-[43px]" style={{ background: 'var(--color-wa-wall)' }}>
+          {/* @container: the app's chrome adapts to the phone's own width, so small phones drop icons instead of squashing the name. */}
+          <div className="@container relative flex h-full flex-col overflow-hidden rounded-[43px]" style={{ background: 'var(--color-wa-wall)' }}>
             {/* status bar + chat header share the app's bar colour */}
             <div style={{ background: 'var(--color-wa-bar)', color: 'var(--color-wa-bar-ink)' }}>
               <div className="relative flex items-center justify-between px-8 pt-3.5 pb-1.5 text-[12px] font-semibold">
@@ -99,7 +100,7 @@ export function Phone({
                 </span>
               </div>
               <div className="flex items-center gap-2 px-2.5 pt-1 pb-2.5">
-                <ArrowLeft size={19} aria-hidden />
+                <ArrowLeft size={19} aria-hidden className="shrink-0" />
                 <span className="grid size-9 shrink-0 place-items-center rounded-full text-[14px] font-bold text-white" style={{ background: avatarColor }} aria-hidden>
                   {avatar ?? title.slice(0, 1)}
                 </span>
@@ -107,9 +108,9 @@ export function Phone({
                   <div className="truncate text-[15.5px] font-semibold">{title}</div>
                   {subtitle && <div className="truncate text-[12px] opacity-80">{subtitle}</div>}
                 </div>
-                <Video size={19} aria-hidden />
-                <PhoneIcon size={17} aria-hidden className="ml-3" />
-                <MoreVertical size={18} aria-hidden className="ml-2" />
+                <Video size={19} aria-hidden className="shrink-0" />
+                <PhoneIcon size={17} aria-hidden className="ml-3 shrink-0 @max-[250px]:hidden" />
+                <MoreVertical size={18} aria-hidden className="ml-2 shrink-0" />
               </div>
             </div>
             <div className="relative min-h-0 flex-1 overflow-hidden" style={{ backgroundImage: WALLPAPER }}>
@@ -144,8 +145,8 @@ export function ChatInput({ value, onChange, onSend, placeholder = 'Message' }: 
         <Smile size={19} aria-hidden />
         <span className="sr-only">Type a message to see it tagged</span>
         <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="min-w-0 flex-1 bg-transparent text-[14px] outline-none" style={{ color: 'var(--color-wa-ink)' }} />
-        <Paperclip size={17} aria-hidden />
-        <Camera size={17} aria-hidden />
+        <Paperclip size={17} aria-hidden className="shrink-0" />
+        <Camera size={17} aria-hidden className="shrink-0 @max-[250px]:hidden" />
       </label>
       <button type="submit" aria-label="Send" className="grid size-9 shrink-0 place-items-center rounded-full text-white" style={{ background: 'var(--color-wa-accent)' }}>
         {value.trim() ? <span className="text-[16px] font-bold">➤</span> : <Mic size={18} />}

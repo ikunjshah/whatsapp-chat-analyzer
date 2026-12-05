@@ -6,6 +6,7 @@ import { linesBetween } from '../../lib/analysis/explore'
 import type { Analysis, Conversation } from '../../lib/analysis/types'
 import { colorOf, displayName, fmt, fmtDate, fmtDuration, pct } from '../../ui/theme'
 import { usePalette } from '../../ui/ThemeProvider'
+import { useIsPhone } from '../../ui/useMedia'
 import { axisStyle, EChart } from '../EChart'
 import { Chapter, Reveal } from '../chapter'
 import { MessageSheet } from '../MessageSheet'
@@ -36,28 +37,32 @@ export function Conversations({ a, lines }: { a: Analysis; lines: ChatLine[] }) 
   const top = useMemo(() => [...a.conversations.top].sort((x, y) => x.start - y.start), [a])
   const longest = a.conversations.top[0]
 
-  const mood = useMemo(
-    () => ({
-      grid: { left: 40, right: 12, top: 12, bottom: 28 },
+  const phone = useIsPhone()
+  const mood = useMemo(() => {
+    const values = a.monthly.map((m) => Math.round(m.mood * 100))
+    // Phones: fit the axis to the data (with headroom, always showing 0) so the line uses the whole height.
+    const lo = Math.max(-100, Math.floor((Math.min(0, ...values) - 10) / 25) * 25)
+    const hi = Math.min(100, Math.ceil((Math.max(0, ...values) + 10) / 25) * 25)
+    return {
+      grid: phone ? { left: 32, right: 6, top: 10, bottom: 24 } : { left: 40, right: 12, top: 12, bottom: 28 },
       tooltip: { trigger: 'axis', valueFormatter: (v: number) => `${v > 0 ? '+' : ''}${v}` },
-      xAxis: { type: 'category', data: a.monthly.map((m) => m.month), ...axisStyle(p), splitLine: { show: false } },
-      yAxis: { type: 'value', min: -100, max: 100, ...axisStyle(p) },
+      xAxis: { type: 'category', data: a.monthly.map((m) => m.month), ...axisStyle(p), splitLine: { show: false }, axisLabel: { ...axisStyle(p).axisLabel, hideOverlap: true, formatter: (v: string) => fmtDate(`${v}-01`, { month: 'short' }) } },
+      yAxis: phone ? { type: 'value', min: lo, max: hi, interval: 25, ...axisStyle(p), axisLabel: { ...axisStyle(p).axisLabel, fontSize: 11 } } : { type: 'value', min: -100, max: 100, ...axisStyle(p) },
       series: [
         {
           name: 'Mood',
           type: 'line',
           smooth: 0.3,
-          symbolSize: 7,
-          lineStyle: { width: 2, color: p.ink },
+          symbolSize: phone ? 5 : 7,
+          lineStyle: { width: phone ? 2.5 : 2, color: p.ink },
           itemStyle: { color: p.ink },
           areaStyle: { color: p.name === 'dark' ? 'rgba(236,238,248,.08)' : 'rgba(22,26,51,.06)' },
           markLine: { silent: true, symbol: 'none', lineStyle: { color: p.ink3, type: 'solid' }, label: { show: false }, data: [{ yAxis: 0 }] },
-          data: a.monthly.map((m) => Math.round(m.mood * 100)),
+          data: values,
         },
       ],
-    }),
-    [a, p],
-  )
+    }
+  }, [a, p, phone])
 
   const scrollBy = (dir: number) => track.current?.scrollBy({ left: dir * 340, behavior: reduce ? 'auto' : 'smooth' })
 
@@ -104,13 +109,13 @@ export function Conversations({ a, lines }: { a: Analysis; lines: ChatLine[] }) 
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: i * 0.06 }}
-              className="w-[300px] shrink-0 snap-start pr-5 last:w-[364px] last:pr-[84px]"
+              className="w-[min(300px,80vw)] shrink-0 snap-start pr-4 last:w-[calc(min(300px,80vw)+48px)] last:pr-16"
             >
               <div className="text-ink-3 text-[13px]">{fmtDate(c.start, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</div>
               <div className="numeral text-[2rem] leading-tight font-semibold">{fmt(c.messages)} msgs</div>
               {/* A piece of the thread: runs through this card's dot and joins the next one. */}
               <div className="relative mt-3 flex h-4 items-center" aria-hidden>
-                {top.length > 1 && <span className={`bg-ink/20 absolute top-1/2 h-[3px] -translate-y-1/2 ${i === 0 ? 'right-0 left-2' : i === top.length - 1 ? '-left-5 w-7' : '-left-5 right-0'}`} />}
+                {top.length > 1 && <span className={`bg-ink/20 absolute top-1/2 h-[3px] -translate-y-1/2 ${i === 0 ? 'right-0 left-2' : i === top.length - 1 ? '-left-4 w-6' : '-left-4 right-0'}`} />}
                 <span className="bg-ink border-tint-mint relative size-4 rounded-full border-4" />
               </div>
               <button onClick={() => setOpen(c)} className="card mt-3 block w-full p-5 text-left transition-transform duration-200 hover:-translate-y-1">
@@ -135,10 +140,12 @@ export function Conversations({ a, lines }: { a: Analysis; lines: ChatLine[] }) 
       </div>
 
       <div className="mt-10 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-        <Reveal className="card p-5">
+        <Reveal className="card p-4 sm:p-5">
           <h3 className="text-[16px] font-semibold">Mood by month</h3>
           <p className="text-ink-3 text-[13px]">Average tone of messages that carry emotion, from −100 to +100</p>
-          <EChart option={mood} height={230} label="Average mood per month" />
+          <div className="-mx-1 mt-2 sm:mx-0 sm:mt-0">
+            <EChart option={mood} height={phone ? 220 : 230} label="Average mood per month" />
+          </div>
           <p className="text-ink-3 mt-2 text-[13px]">
             {pct(a.mood.positiveShare)} of messages read as upbeat and {pct(a.mood.negativeShare)} as low. Mood model: {a.meta.moodModel}.
           </p>

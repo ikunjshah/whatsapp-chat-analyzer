@@ -1,4 +1,5 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { GLOSSARY, type GlossaryKey } from '../ui/glossary'
 
 export function Section({ id, title, lede, children }: { id: string; title: string; lede?: ReactNode; children: ReactNode }) {
@@ -26,13 +27,51 @@ export function Panel({ children, className = '', title, note }: { children: Rea
 /** A named metric with its definition available on hover, focus or tap. */
 export function Term({ k, children }: { k: GlossaryKey; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState<{ left: number; top: number; width: number; above: boolean } | null>(null)
+  const btn = useRef<HTMLButtonElement>(null)
+  const tip = useRef<HTMLSpanElement>(null)
   const id = useId()
   const g = GLOSSARY[k]
+
+  // Place the tooltip on <body> with fixed coordinates, kept 8px inside the screen;
+  // it opens above the word when there is no room below.
+  const place = useCallback(() => {
+    const b = btn.current?.getBoundingClientRect()
+    if (!b) return
+    const vw = document.documentElement.clientWidth
+    const width = Math.min(288, vw - 16)
+    const left = Math.min(Math.max(8, b.left), vw - width - 8)
+    const h = tip.current?.offsetHeight ?? 96
+    const above = b.bottom + 8 + h > window.innerHeight - 8 && b.top - 8 - h > 8
+    setPos({ left, width, top: above ? b.top - 8 - h : b.bottom + 8, above })
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!open) return
+    place()
+    // Re-measure once the tooltip has its real height.
+    const raf = requestAnimationFrame(place)
+    const close = (e: Event) => {
+      if (!btn.current?.contains(e.target as Node) && !tip.current?.contains(e.target as Node)) setOpen(false)
+    }
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
+    document.addEventListener('pointerdown', close)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', place, true)
+      window.removeEventListener('resize', place)
+      document.removeEventListener('pointerdown', close)
+    }
+  }, [open, place])
+
   return (
     <span className="relative inline-block">
       <button
+        ref={btn}
         type="button"
         aria-describedby={open ? id : undefined}
+        aria-expanded={open}
         onMouseEnter={() => setOpen(true)}
         onMouseLeave={() => setOpen(false)}
         onFocus={() => setOpen(true)}
@@ -42,11 +81,19 @@ export function Term({ k, children }: { k: GlossaryKey; children?: ReactNode }) 
       >
         {children ?? g.term}
       </button>
-      {open && (
-        <span role="tooltip" id={id} className="bg-ink text-on-ink absolute top-full left-0 z-30 mt-2 w-72 rounded-xl px-4 py-3 text-left text-[14px] leading-snug font-normal shadow-xl">
-          {g.def}
-        </span>
-      )}
+      {open &&
+        createPortal(
+          <span
+            ref={tip}
+            role="tooltip"
+            id={id}
+            className="bg-ink text-on-ink fixed z-[80] block rounded-xl px-4 py-3 text-left text-[14px] leading-snug font-normal shadow-xl"
+            style={pos ? { left: pos.left, top: pos.top, width: pos.width } : { left: 8, top: -9999, width: 288 }}
+          >
+            {g.def}
+          </span>,
+          document.body,
+        )}
     </span>
   )
 }

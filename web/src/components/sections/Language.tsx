@@ -212,7 +212,7 @@ function Sorter({ a, lines, langs, onJar, open }: { a: Analysis; lines: ChatLine
           )}
         </AnimatePresence>
       </div>
-      <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${langs.length}, minmax(0, 1fr))` }}>
+      <div className="grid gap-1.5 sm:gap-3" style={{ gridTemplateColumns: `repeat(${langs.length}, minmax(0, 1fr))` }}>
         {langs.map((l) => {
           const share = a.language.share[l] ?? 0
           // Scale so the leading language's jar ends nearly full.
@@ -223,8 +223,8 @@ function Sorter({ a, lines, langs, onJar, open }: { a: Analysis; lines: ChatLine
               <div className={`border-line relative h-[150px] overflow-hidden rounded-b-[22px] rounded-t-md border-2 border-t-0 transition-transform group-hover:-translate-y-1 ${open === l ? 'ring-2' : ''}`} style={{ ['--tw-ring-color' as string]: p.lang[l] }}>
                 <motion.div className="absolute inset-0 origin-bottom" style={{ background: p.lang[l] }} initial={false} animate={{ scaleY: fill }} transition={{ duration: 0.35, ease: 'easeOut' }} />
               </div>
-              <div className="numeral mt-2 text-[clamp(1.6rem,3vw,2.4rem)] leading-none font-semibold">{pct(share)}</div>
-              <div className="text-ink-2 text-[14px]">{LANG_LABEL[l]}</div>
+              <div className="numeral mt-2 text-[clamp(1.15rem,3vw,2.4rem)] leading-none font-semibold">{pct(share)}</div>
+              <div className="text-ink-2 truncate text-[12px] sm:text-[14px]" title={LANG_LABEL[l]}>{LANG_LABEL[l]}</div>
             </button>
           )
         })}

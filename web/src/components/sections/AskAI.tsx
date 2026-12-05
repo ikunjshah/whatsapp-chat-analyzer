@@ -161,7 +161,7 @@ export function AskAI({ a, lines }: { a: Analysis; lines: ChatLine[] }) {
                 ))}
               </select>
             </label>
-            <span className="text-ink-3 min-w-0 flex-1">{fitsWhole(ctx, model) ? 'The whole chat fits in one request.' : 'Long chat: each question uses the most relevant conversations.'}</span>
+            <span className="text-ink-3 order-last basis-full sm:order-none sm:min-w-0 sm:flex-1 sm:basis-0">{fitsWhole(ctx, model) ? 'The whole chat fits in one request.' : 'Long chat: each question uses the most relevant conversations.'}</span>
             <button onClick={forget} className="btn btn-soft !px-3 !py-1.5 !text-[13px]">
               <KeyRound size={14} /> Forget my key
             </button>

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react'
-import { ChevronLeft, ChevronRight, Download, Pause, Play, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Pause, Play, Volume2, VolumeX, X } from 'lucide-react'
 import { toPng } from 'html-to-image'
 import type { Analysis } from '../lib/analysis/types'
+import { startWrapMusic, type WrapMusic } from '../lib/wrapMusic'
 import { LANG_LABEL } from '../lib/nlp/lexicon'
 import { displayName, fmt, fmtDate, fmtDuration, hourLabel, LANG_ON_DARK, LANG_ORDER, pct } from '../ui/theme'
 import { ClayPill, ClayRing, ClaySphere } from './Clay'
@@ -37,23 +38,30 @@ const item: Variants = { hidden: { opacity: 0, y: 26 }, show: { opacity: 1, y: 0
 /** One recap card: its own palette, big type, clay shapes and grain. */
 function Card({ theme, kicker, children, i }: { theme: Theme; kicker: string; children: ReactNode; i: number }) {
   // Shapes move to different corners on each card so the deck never feels repetitive.
+  // Positions were measured against every card's text so no shape sits behind words, and
+  // sizes are in cqw (share of the card's width) so that holds on phones as well as desktops.
   const turn = i % 3
   const sphere = [
-    { top: '-17%', right: '-20%' },
-    { top: '-8%', left: '-14%' },
-    { bottom: '22%', right: '-16%' },
+    { left: '66%', top: '82%' },
+    { left: '-8%', top: '82%' },
+    { left: '65%', top: '9%' },
+  ][turn]
+  const ring = [
+    { left: '74%', top: '11%' },
+    { left: '74%', top: '12%' },
+    { left: '72%', top: '82%' },
   ][turn]
   return (
     <div className="grain relative isolate flex h-full flex-col overflow-hidden p-[7cqw]" style={{ background: theme.bg, color: theme.ink }}>
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <div className="float-a absolute" style={sphere}>
-          <ClaySphere color={theme.shapes[0]} size={170} />
+          <ClaySphere color={theme.shapes[0]} size={170} style={{ width: '38.6cqw', height: '38.6cqw' }} />
         </div>
         <div className="float-b absolute" style={turn === 1 ? { bottom: '-5%', right: '-10%' } : { bottom: '-5%', left: '-10%' }}>
-          <ClayPill color={theme.shapes[1]} w={190} h={70} rotate={-28 + turn * 22} />
+          <ClayPill color={theme.shapes[1]} w={190} h={70} rotate={-28 + turn * 22} className="!h-[15.9cqw] !w-[43.2cqw]" />
         </div>
-        <div className="float-c absolute" style={[{ bottom: '13%', right: '7%' }, { bottom: '15%', left: '7%' }, { bottom: '5%', left: '56%' }][turn]}>
-          <ClayRing color={theme.shapes[2]} size={70} thickness={16} />
+        <div className="float-c absolute" style={ring}>
+          <ClayRing color={theme.shapes[2]} size={70} thickness={16} className="!h-[15.9cqw] !w-[15.9cqw]" />
         </div>
       </div>
       <div className="relative z-10 flex items-center justify-between text-[3.6cqw] font-semibold" style={{ color: theme.soft }}>
@@ -95,6 +103,25 @@ export function Story({ a, onClose }: { a: Analysis; onClose: () => void }) {
   const reduce = useReducedMotion()
   const [i, setI] = useState(0)
   const [paused, setPaused] = useState(false)
+  // The card on which the deck ran out; reaching the end is not a pause, so the music plays on.
+  const [endedAt, setEndedAt] = useState(-1)
+  const ended = endedAt === i
+  // Music starts with Wrap (the click that opened it counts as the user's go-ahead) and fades out on close.
+  const [muted, setMuted] = useState(() => localStorage.getItem('vaato.wrapMuted') === '1')
+  const music = useRef<WrapMusic | null>(null)
+  const startMuted = useRef(muted)
+  useEffect(() => {
+    music.current = startWrapMusic(startMuted.current)
+    return () => music.current?.stop()
+  }, [])
+  // Pausing Wrap (button, Space, or holding a card) pauses the music too.
+  useEffect(() => {
+    music.current?.setPaused(paused)
+  }, [paused])
+  useEffect(() => {
+    music.current?.setMuted(muted)
+    localStorage.setItem('vaato.wrapMuted', muted ? '1' : '0')
+  }, [muted])
   const card = useRef<HTMLDivElement>(null)
   const bars = useRef<(HTMLDivElement | null)[]>([])
   const people = a.meta.participants
@@ -326,7 +353,7 @@ export function Story({ a, onClose }: { a: Analysis; onClose: () => void }) {
       kicker: 'The end, for now',
       body: (t) => (
         <>
-          <Head size={15}>That’s your story.</Head>
+          <Head size={15}>That’s a wrap.</Head>
           <Line soft={t.soft}>
             {fmt(a.meta.activeDays)} days of talking, {fmt(a.totals.words)} words and {fmt(a.totals.emojis)} emojis.
           </Line>
@@ -346,22 +373,22 @@ export function Story({ a, onClose }: { a: Analysis; onClose: () => void }) {
   useEffect(() => {
     let raf = 0
     let last = performance.now()
-    let elapsed = 0
+    let elapsed = ended ? SLIDE_MS : 0
     const tick = (now: number) => {
-      if (!paused && !document.hidden) elapsed += now - last
+      if (!paused && !ended && !document.hidden) elapsed += now - last
       last = now
       const bar = bars.current[i]
       if (bar) bar.style.transform = `scaleX(${Math.min(1, elapsed / SLIDE_MS)})`
       if (elapsed >= SLIDE_MS) {
         if (i < n - 1) setI(i + 1)
-        else setPaused(true)
+        else setEndedAt(i)
         return
       }
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [i, paused, n])
+  }, [i, paused, ended, n])
 
   useEffect(() => {
     bars.current.forEach((b, k) => {
@@ -374,6 +401,7 @@ export function Story({ a, onClose }: { a: Analysis; onClose: () => void }) {
       if (e.key === 'ArrowRight') next()
       else if (e.key === 'ArrowLeft') prev()
       else if (e.key === 'Escape') onClose()
+      else if (e.key === 'm' || e.key === 'M') setMuted((m) => !m)
       else if (e.key === ' ') {
         e.preventDefault()
         setPaused((p) => !p)
@@ -402,7 +430,7 @@ export function Story({ a, onClose }: { a: Analysis; onClose: () => void }) {
   const theme = THEMES[i % THEMES.length]
 
   return (
-    <motion.div role="dialog" aria-modal="true" aria-label="Your chat story" className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0b0b0c]/95 px-3 py-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+    <motion.div role="dialog" aria-modal="true" aria-label="Your chat Wrap" className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0b0b0c]/95 px-3 py-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       <div className="flex w-[min(calc(80dvh*9/16),calc(100vw-24px),440px)] flex-col">
         <div className="mb-3 flex gap-1.5" aria-hidden>
           {slides.map((_, k) => (
@@ -454,6 +482,9 @@ export function Story({ a, onClose }: { a: Analysis; onClose: () => void }) {
             <button onClick={() => setPaused((p) => !p)} className="rounded-full p-2.5 hover:bg-white/10" aria-label={paused ? 'Play' : 'Pause'}>
               {paused ? <Play size={18} /> : <Pause size={18} />}
             </button>
+            <button onClick={() => setMuted((m) => !m)} className="rounded-full p-2.5 hover:bg-white/10" aria-label={muted ? 'Play music' : 'Mute music'} aria-pressed={!muted} title={muted ? 'Music off (M)' : 'Music on (M)'}>
+              {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+            </button>
             <button onClick={save} className="btn !bg-white !py-2 !text-[14px] !text-[#121212]">
               <Download size={16} /> Save this card
             </button>
@@ -463,10 +494,10 @@ export function Story({ a, onClose }: { a: Analysis; onClose: () => void }) {
           </button>
         </div>
         <p className="mt-1 text-center text-[12px] text-white/50">
-          {i + 1} of {n}. Hold to pause, tap the sides to move.
+          {i + 1} of {n}. Hold to pause, tap the sides to move, M for music.
         </p>
       </div>
-      <button onClick={onClose} className="absolute top-4 right-4 rounded-full bg-white p-2 text-[#121212]" aria-label="Close story">
+      <button onClick={onClose} className="absolute top-4 right-4 rounded-full bg-white p-2 text-[#121212]" aria-label="Close Wrap">
         <X size={20} />
       </button>
     </motion.div>

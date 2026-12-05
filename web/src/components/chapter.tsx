@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { animate, motion, useInView, useReducedMotion } from 'motion/react'
 import { Monitor, Moon, Sun } from 'lucide-react'
 import { useTheme } from '../ui/ThemeProvider'
-import { ClaySphere } from './Clay'
 
 export type Tint = 'sky' | 'lime' | 'sand' | 'blush' | 'mint' | 'lilac' | 'night'
 
@@ -33,14 +32,14 @@ export function Chapter({
     <section
       id={id}
       aria-labelledby={`${id}-h`}
-      className={`stage grain mt-5 scroll-mt-24 px-5 py-12 sm:px-10 sm:py-16 ${night ? 'text-on-night' : ''}`}
+      className={`stage grain mt-5 scroll-mt-24 px-4 py-10 sm:px-10 sm:py-16 ${night ? 'text-on-night' : ''}`}
       style={{ background: night ? 'var(--color-night)' : `var(--color-tint-${tint})` }}
     >
       <span className={`tag ${night ? '!border-white/15 !bg-white/10 !text-white' : ''}`}>
         <span className="tag-dot">{n}</span>
         Chapter {n}
       </span>
-      <h2 id={`${id}-h`} className="display-tall mt-5 text-[clamp(2.6rem,6vw,4.8rem)]">
+      <h2 id={`${id}-h`} className="display-tall mt-5 text-[clamp(2.1rem,9.5vw,4.8rem)] break-words">
         {title}
         {kicker && <span className={`block ${night ? 'text-[#9fb4ff]' : 'text-cobalt-ink'}`}>{kicker}</span>}
       </h2>
@@ -63,9 +62,7 @@ export function Narrator({ children, night = false }: { children: ReactNode; nig
   }, [inView, reduce])
   return (
     <div ref={ref} className="mt-7 flex max-w-[46rem] items-end gap-3">
-      <ClaySphere color="#2f5bea" size={38}>
-        <span className="text-[14px] font-bold text-white">v</span>
-      </ClaySphere>
+      <img src="/favicon.svg" alt="" width={38} height={38} className="size-[38px] shrink-0 drop-shadow-[0_6px_10px_rgb(0_0_0/0.18)]" />
       <motion.div
         initial={reduce ? false : { opacity: 0, y: 10, scale: 0.97 }}
         animate={inView ? { opacity: 1, y: 0, scale: 1 } : undefined}
@@ -123,6 +120,18 @@ export function Reveal({ children, delay = 0, className = '', style }: { childre
     >
       {children}
     </motion.div>
+  )
+}
+
+/** Phones: one button that flips between light and dark. */
+export function ThemeSwitch({ className = '' }: { className?: string }) {
+  const { resolved, setMode } = useTheme()
+  const dark = resolved === 'dark'
+  const label = dark ? 'Switch to light mode' : 'Switch to dark mode'
+  return (
+    <button onClick={() => setMode(dark ? 'light' : 'dark')} aria-label={label} title={label} className={`bg-wash text-ink grid size-9 shrink-0 place-items-center rounded-full transition-colors ${className}`}>
+      {dark ? <Sun size={17} /> : <Moon size={17} />}
+    </button>
   )
 }
 

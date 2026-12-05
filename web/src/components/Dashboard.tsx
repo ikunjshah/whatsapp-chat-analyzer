@@ -3,7 +3,7 @@ import { BookOpen, MessagesSquare, Play, RotateCcw } from 'lucide-react'
 import type { ChatLine } from '../lib/ai/transcript'
 import type { Analysis } from '../lib/analysis/types'
 import { displayName, fmtDate } from '../ui/theme'
-import { ThemeToggle } from './chapter'
+import { ThemeSwitch, ThemeToggle } from './chapter'
 import { Overview } from './sections/Overview'
 import { AskAI } from './sections/AskAI'
 import { Rhythm } from './sections/Rhythm'
@@ -57,7 +57,7 @@ export function Dashboard({ a, lines, warnings, onReset }: { a: Analysis; lines:
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-40 mx-auto max-w-[1320px] px-3 pt-3 pb-2 sm:px-5" style={{ background: 'linear-gradient(var(--color-paper) 65%, transparent)' }}>
-        <div className="card flex items-center gap-3 !rounded-[18px] px-3 py-2 sm:gap-4 sm:px-4">
+        <div className="card flex items-center gap-2 !rounded-[18px] px-2.5 py-2 sm:gap-4 sm:px-4">
           <button onClick={onReset} className="flex items-center gap-2" aria-label="Vaato home, analyze another chat">
             <img src="/favicon.svg" alt="" width={30} height={30} className="size-[30px]" />
             <span className="display-wide hidden text-[22px] sm:inline">vaato</span>
@@ -68,31 +68,35 @@ export function Dashboard({ a, lines, warnings, onReset }: { a: Analysis; lines:
               {a.meta.chatType === 'group' ? 'Group chat' : 'Personal chat'}, {fmtDate(a.meta.firstTs, { month: 'short', year: 'numeric' })} to {fmtDate(a.meta.lastTs, { month: 'short', year: 'numeric' })}
             </div>
           </div>
-          <div role="tablist" aria-label="View" className="bg-wash mx-auto flex rounded-[12px] p-1 sm:mx-0">
+          <div role="tablist" aria-label="View" className="bg-wash mx-auto flex rounded-[12px] p-0.5 sm:mx-0 sm:p-1">
             {(
               [
-                ['story', 'Story', BookOpen],
-                ['ask', 'Ask the chat', MessagesSquare],
+                ['story', 'Story', BookOpen, 'Story'],
+                ['ask', 'Ask the chat', MessagesSquare, 'Ask'],
               ] as const
-            ).map(([t, label, Icon]) => (
+            ).map(([t, label, Icon, short]) => (
               <button
                 key={t}
                 role="tab"
                 aria-selected={tab === t}
                 onClick={() => setTab(t)}
-                className={`flex items-center gap-1.5 rounded-[9px] px-3.5 py-1.5 text-[14px] font-semibold transition-colors ${tab === t ? 'bg-surface text-ink shadow-sm' : 'text-ink-2 hover:text-ink'}`}
+                aria-label={label}
+                className={`flex items-center gap-1 rounded-[9px] px-2.5 py-1.5 text-[13.5px] font-semibold transition-colors sm:gap-1.5 sm:px-3.5 sm:text-[14px] ${tab === t ? 'bg-surface text-ink shadow-sm' : 'text-ink-2 hover:text-ink'}`}
               >
-                <Icon size={15} /> {label}
+                <Icon size={15} />
+                <span className="sm:hidden">{short}</span>
+                <span className="hidden sm:inline">{label}</span>
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-2">
-            <button onClick={() => setStory(true)} className="btn btn-ink !px-3 !py-2 !text-[14px] sm:!px-4" title="Play your chat as a story">
-              <Play size={14} fill="currentColor" /> <span className="hidden md:inline">Your story</span>
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <button onClick={() => setStory(true)} className="btn btn-ink !px-3 !py-2 !text-[14px] sm:!px-4" title="Play your chat Wrap, with music">
+              <Play size={14} fill="currentColor" /> <span>Wrap</span>
             </button>
             <div className="hidden sm:block">
               <ThemeToggle />
             </div>
+            <ThemeSwitch className="sm:hidden" />
             <button onClick={onReset} className="text-ink-2 hover:text-ink hidden items-center gap-1.5 text-[14px] xl:flex">
               <RotateCcw size={14} /> Another chat
             </button>
@@ -136,10 +140,6 @@ export function Dashboard({ a, lines, warnings, onReset }: { a: Analysis; lines:
           <AskAI a={a} lines={lines} />
         </main>
       )}
-
-      <div className="fixed right-4 bottom-4 z-30 sm:hidden">
-        <ThemeToggle />
-      </div>
       {story && (
         <Suspense fallback={null}>
           <Story a={a} onClose={() => setStory(false)} />

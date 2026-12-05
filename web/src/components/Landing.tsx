@@ -4,15 +4,26 @@ import { FileUp, ShieldCheck, Sparkles } from 'lucide-react'
 import { LANG_DESCRIPTION, LANG_LABEL } from '../lib/nlp/lexicon'
 import { LANG_ORDER } from '../ui/theme'
 import { usePalette } from '../ui/ThemeProvider'
-import { ThemeToggle } from './chapter'
+import { ThemeSwitch, ThemeToggle } from './chapter'
 import { ClayBubble, ClayPill, ClayRing, ClaySphere } from './Clay'
 import { LiveChat, type LiveStats } from './LiveChat'
 
-const STEPS = [
-  { title: 'Open the chat', body: 'Any personal or group chat in WhatsApp.', tint: 'var(--color-tint-sky)' },
-  { title: 'Export it', body: 'Tap the name at the top, then Export chat. On Android: ⋮ › More › Export chat.', tint: 'var(--color-tint-lime)' },
-  { title: 'Bring it here', body: 'Choose “Without media”, then drop the file on this page, or share it to Vaato on Android.', tint: 'var(--color-tint-blush)' },
-]
+type Platform = 'ios' | 'android'
+const TINTS = ['var(--color-tint-sky)', 'var(--color-tint-lime)', 'var(--color-tint-blush)']
+/** How to export a chat, step by step, for each phone. */
+const STEPS: Record<Platform, { title: string; body: string; path: string[] }[]> = {
+  ios: [
+    { title: 'Open the chat', body: 'Open the personal or group chat in WhatsApp, then tap its name at the top.', path: ['Chats', 'Your chat', 'Name at the top'] },
+    { title: 'Export it', body: 'Scroll down and tap Export Chat, then choose Without Media. WhatsApp makes a small .zip file.', path: ['Export Chat', 'Without Media'] },
+    { title: 'Bring it here', body: 'In the share sheet tap Save to Files. Then open this page, tap Choose your chat file and pick it from Files (or AirDrop it to your computer).', path: ['Save to Files', 'Choose your chat file'] },
+  ],
+  android: [
+    { title: 'Open the chat', body: 'Open the personal or group chat in WhatsApp.', path: ['Chats', 'Your chat'] },
+    { title: 'Export it', body: 'Tap ⋮ at the top right, then More, then Export chat, and choose Without media.', path: ['⋮', 'More', 'Export chat', 'Without media'] },
+    { title: 'Bring it here', body: 'Share it straight to Vaato if you installed it, or save it to Files or Drive and choose it on this page.', path: ['Share to Vaato', 'or Choose your chat file'] },
+  ],
+}
+const guessPlatform = (): Platform => (typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? 'ios' : 'android')
 
 export function Landing({ onFile, onSample, error }: { onFile: (f: File) => void; onSample: (kind: 'personal' | 'group') => void; error: string | null }) {
   const reduce = useReducedMotion()
@@ -22,6 +33,7 @@ export function Landing({ onFile, onSample, error }: { onFile: (f: File) => void
   const depth = useRef(0)
   const scene = useRef<HTMLDivElement>(null)
   const frame = useRef(0)
+  const [platform, setPlatform] = useState<Platform>(guessPlatform)
 
   // The whole page is a drop target; the phone lights up while a file is held over it.
   useEffect(() => {
@@ -95,7 +107,10 @@ export function Landing({ onFile, onSample, error }: { onFile: (f: File) => void
             </a>
           </nav>
           <div className="flex items-center gap-3">
-            <ThemeToggle />
+            <div className="hidden sm:block">
+              <ThemeToggle />
+            </div>
+            <ThemeSwitch className="sm:hidden" />
             <button onClick={() => input.current?.click()} className="btn btn-ink hidden !py-2 sm:inline-flex">
               Analyze a chat
             </button>
@@ -151,19 +166,20 @@ export function Landing({ onFile, onSample, error }: { onFile: (f: File) => void
 
             {/* Scene column: phone, clay objects and live readouts, all contained here. */}
             <div ref={scene} onPointerMove={onMove} className="relative" style={{ '--px': 0, '--py': 0 } as CSSProperties}>
-              <div className="relative mx-auto h-[600px] max-w-[660px] sm:h-[650px]">
-                <Floating className="top-[1%] left-[4%]" depth={18} anim="float-a">
+              <div className="relative mx-auto h-[640px] max-w-[660px] sm:h-[650px]">
+                {/* On phones the shapes shrink into a row above and a row below the phone, never on its screen. */}
+                <Floating className="top-0 left-0 sm:top-[1%] sm:left-[4%]" origin="origin-top-left" depth={18} anim="float-a">
                   <ClayBubble color="#2f5bea" w={92}>
                     <span className="text-[26px]">😂</span>
                   </ClayBubble>
                 </Floating>
-                <Floating className="top-[8%] right-[4%]" depth={-14} anim="float-b">
+                <Floating className="top-3 right-1.5 sm:top-[8%] sm:right-[4%]" origin="origin-top-right" depth={-14} anim="float-b">
                   <ClaySphere color="#e39b00" size={64} />
                 </Floating>
-                <Floating className="bottom-[16%] left-[0%]" depth={-20} anim="float-c">
+                <Floating className="bottom-1 left-0 sm:bottom-[16%] sm:left-[0%]" origin="origin-bottom-left" depth={-20} anim="float-c">
                   <ClayPill color="#d2336f" w={110} h={42} rotate={-24} />
                 </Floating>
-                <Floating className="right-[2%] bottom-[20%]" depth={22} anim="float-a">
+                <Floating className="right-[26%] bottom-2 sm:right-[2%] sm:bottom-[20%]" origin="origin-bottom-right" depth={22} anim="float-a">
                   <ClayBubble color="#00a884" w={84} flip>
                     <span className="flex gap-1">
                       {[0, 1, 2].map((i) => (
@@ -172,10 +188,10 @@ export function Landing({ onFile, onSample, error }: { onFile: (f: File) => void
                     </span>
                   </ClayBubble>
                 </Floating>
-                <Floating className="top-[50%] left-[7%]" depth={10} anim="float-b">
+                <Floating className="top-3 right-[24%] sm:top-[50%] sm:right-auto sm:left-[7%]" origin="origin-top-right" depth={10} anim="float-b">
                   <ClayRing color="#d4ef3f" size={54} thickness={13} />
                 </Floating>
-                <Floating className="right-[10%] bottom-[2%]" depth={-10} anim="float-c">
+                <Floating className="right-3 bottom-3 sm:right-[10%] sm:bottom-[2%]" origin="origin-bottom-right" depth={-10} anim="float-c">
                   <ClaySphere color="#8d63e6" size={40} />
                 </Floating>
 
@@ -183,7 +199,7 @@ export function Landing({ onFile, onSample, error }: { onFile: (f: File) => void
                   initial={reduce ? false : { opacity: 0, y: 50 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.9, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-                  className="absolute top-1/2 left-1/2 w-[min(78vw,300px)] -translate-x-1/2 -translate-y-1/2"
+                  className="absolute top-1/2 left-1/2 w-[min(62vw,240px)] -translate-x-1/2 -translate-y-1/2 sm:w-[300px]"
                 >
                   <div className={reduce ? '' : 'float-c'} style={{ animationDuration: '10s' }}>
                     <LiveChat highlight={drag} onStats={setStats} />
@@ -228,22 +244,50 @@ export function Landing({ onFile, onSample, error }: { onFile: (f: File) => void
             <h2 id="how-h" className="display-tall text-[clamp(2.4rem,5vw,4rem)]">
               Three taps to your story
             </h2>
-            <p className="text-ink-2 max-w-[34rem] text-[17px] lg:justify-self-end">Export any chat from WhatsApp without media. It takes about ten seconds, and the file stays on your phone until you bring it here.</p>
+            <div className="lg:justify-self-end">
+              <p className="text-ink-2 max-w-[34rem] text-[17px]">Export any chat from WhatsApp without media. It takes about ten seconds, and the file stays on your phone until you bring it here.</p>
+              <div role="tablist" aria-label="Your phone" className="bg-wash mt-5 inline-flex rounded-[12px] p-1">
+                {(
+                  [
+                    ['ios', 'iPhone'],
+                    ['android', 'Android'],
+                  ] as const
+                ).map(([k, label]) => (
+                  <button
+                    key={k}
+                    role="tab"
+                    aria-selected={platform === k}
+                    onClick={() => setPlatform(k)}
+                    className={`rounded-[9px] px-4 py-1.5 text-[14px] font-semibold transition-colors ${platform === k ? 'bg-surface text-ink shadow-sm' : 'text-ink-2 hover:text-ink'}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
-          <ol className="mt-10 grid gap-5 md:grid-cols-3">
-            {STEPS.map((s, i) => (
+          <ol className="mt-10 grid gap-5 md:grid-cols-3" aria-live="polite">
+            {STEPS[platform].map((s, i) => (
               <motion.li
-                key={s.title}
+                key={`${platform}-${i}`}
                 initial={reduce ? false : { opacity: 0, y: 24 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-10% 0px' }}
-                transition={{ duration: 0.6, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
-                className="stage grain p-7"
-                style={{ background: s.tint }}
+                transition={{ duration: 0.5, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
+                className="stage grain flex flex-col p-7"
+                style={{ background: TINTS[i] }}
               >
                 <span className="numeral text-[56px] leading-none">{i + 1}</span>
                 <h3 className="display mt-8 text-[24px]">{s.title}</h3>
                 <p className="text-ink-2 mt-2 text-[15px]">{s.body}</p>
+                <ol className="mt-auto flex flex-wrap items-center gap-1.5 pt-5 text-[13px] font-semibold" aria-label="Taps">
+                  {s.path.map((t, j) => (
+                    <li key={t} className="flex items-center gap-1.5">
+                      {j > 0 && <span className="text-ink-3" aria-hidden>›</span>}
+                      <span className="bg-surface border-line rounded-lg border px-2 py-0.5">{t}</span>
+                    </li>
+                  ))}
+                </ol>
               </motion.li>
             ))}
           </ol>
@@ -277,11 +321,14 @@ export function Landing({ onFile, onSample, error }: { onFile: (f: File) => void
   )
 }
 
-function Floating({ children, className, depth, anim }: { children: ReactNode; className: string; depth: number; anim: string }) {
+function Floating({ children, className, depth, anim, origin }: { children: ReactNode; className: string; depth: number; anim: string; origin: string }) {
   const reduce = useReducedMotion()
   return (
     <div aria-hidden className={`pointer-events-none absolute ${className}`} style={{ transform: `translate3d(calc(var(--px) * ${depth}px), calc(var(--py) * ${depth}px), 0)`, transition: 'transform 400ms cubic-bezier(.16,1,.3,1)' }}>
-      <div className={reduce ? '' : anim}>{children}</div>
+      <div className={reduce ? '' : anim}>
+        {/* Half size on phones, scaled from the corner the shape is anchored to. */}
+        <div className={`max-sm:scale-[.52] ${origin}`}>{children}</div>
+      </div>
     </div>
   )
 }
