@@ -1,0 +1,5 @@
+torch>=2.2
+numpy>=1.26
+regex>=2023.10
+scikit-learn>=1.4
+anthropic

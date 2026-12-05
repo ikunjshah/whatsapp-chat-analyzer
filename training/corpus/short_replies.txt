@@ -1,0 +1,117 @@
+# Very short messages. Words shared by several languages with no context are tagged _o.
+ok_e
+okk_e
+okay_e
+haa_o
+ha_o
+hmm_o
+hm_o
+yes_e
+yess_e
+yup_e
+nope_e
+no_e
+nai_g
+nathi_g
+nahi_h
+nahin_h
+haan_h
+haanji_h
+achha_h
+accha_h
+achha_h ji_h
+thik_h hai_h
+theek_h hai_h
+sahi_h hai_h
+saru_g
+saras_g
+saru_g che_g
+chal_g
+chalo_o
+chal_g have_g
+chalo_h phir_h
+done_e
+sure_e
+cool_e
+nice_e
+nicee_e
+great_e
+thanks_e
+thank_e you_e
+thnx_e
+ty_e
+welcome_e
+sorry_e
+kem_g ?
+kya_h ?
+su_g ?
+shu_g thayu_g ?
+kya_h hua_h ?
+kem_g cho_g ?
+kaise_h ho_h ?
+majama_g
+maja_g ma_g
+badhiya_h
+mast_g
+ekdum_g mast_g
+jordar_g
+waah_o
+wah_o
+wow_e
+omg_e
+lol_o
+haha_o
+hahaha_o
+hehe_o
+😂😂
+❤️
+🙏
+kyare_g ?
+kab_h ?
+kya_g ?
+kahan_h ?
+kon_g ?
+kaun_h ?
+kitne_h baje_h ?
+ketla_g vaage_g ?
+aavu_g chu_g
+aa_h raha_h hoon_h
+pohchi_g gayo_g
+pahunch_h gaya_h
+nikli_g gayo_g
+nikal_h gaya_h
+on_e my_e way_e
+5 min_e
+ruk_h
+ubho_g re_g
+wait_e
+call_e kar_h
+call_e kar_g
+call_e me_e
+busy_e
+free_e chu_g
+free_e hoon_h
+free_e now_e
+gn_e
+gm_e
+tc_e
+good_e night_e
+shubh_g ratri_g
+jai_g shri_g krishna_g
+ram_h ram_h
+bye_e
+bye_e bye_e
+pachi_g vaat_g kariye_g
+baad_h mein_h baat_h karte_h hain_h
+talk_e later_e
+same_e
+true_e
+sachi_g vaat_g
+sahi_h baat_h
+exactly_e
+bilkul_h
+ekdum_g
+pakka_h
+pakku_g
+pakka_h ?
+pakku_g ne_g ?
