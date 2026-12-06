@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BookOpen, MessagesSquare, Play, RotateCcw } from 'lucide-react'
 import type { ChatLine } from '../lib/ai/transcript'
 import type { Analysis } from '../lib/analysis/types'
@@ -23,11 +23,27 @@ export function Dashboard({ a, lines, warnings, onReset }: { a: Analysis; lines:
   const people = a.meta.participants
   const title = a.meta.title ?? (people.length === 2 ? `${displayName(people[0], a.meta.selfName)} & ${displayName(people[1], a.meta.selfName)}` : `${people.length} people`)
 
+  // A view stays mounted once opened and is only hidden on the other tab, so questions,
+  // answers, summaries (and an answer still streaming) survive switching back and forth.
+  // Ask is only created when first opened, so it never contacts Google unless visited.
+  const [visited, setVisited] = useState<Record<Tab, boolean>>(() => ({ story: tab === 'story', ask: tab === 'ask' }))
+  const scrollPos = useRef<Record<Tab, number>>({ story: 0, ask: 0 })
+  const restore = useRef<number | null>(null)
+
   const setTab = (t: Tab) => {
+    if (t === tab) return
+    scrollPos.current[tab] = window.scrollY
+    restore.current = scrollPos.current[t]
+    setVisited((v) => (v[t] ? v : { ...v, [t]: true }))
     setTabState(t)
     history.replaceState(null, '', t === 'ask' ? '#ask' : '#')
-    window.scrollTo({ top: 0 })
   }
+  // Each tab comes back where you left it.
+  useLayoutEffect(() => {
+    if (restore.current === null) return
+    window.scrollTo({ top: restore.current })
+    restore.current = null
+  }, [tab])
 
   const chapters = [
     ['overview', 'At a glance'],
@@ -104,8 +120,8 @@ export function Dashboard({ a, lines, warnings, onReset }: { a: Analysis; lines:
         </div>
       </header>
 
-      {tab === 'story' ? (
-        <div className="mx-auto grid max-w-[1320px] gap-6 px-3 pt-2 sm:px-5 lg:grid-cols-[150px_1fr]">
+      {visited.story && (
+        <div hidden={tab !== 'story'} className="mx-auto grid max-w-[1320px] gap-6 px-3 pt-2 sm:px-5 lg:grid-cols-[150px_1fr]">
           <nav aria-label="Chapters" className="hidden lg:block">
             <ol className="sticky top-28 space-y-0.5 pt-8 text-[14px]">
               {chapters.map(([id, label], i) => (
@@ -135,8 +151,9 @@ export function Dashboard({ a, lines, warnings, onReset }: { a: Analysis; lines:
             </footer>
           </main>
         </div>
-      ) : (
-        <main className="mx-auto max-w-[1320px] px-3 pb-24 sm:px-5">
+      )}
+      {visited.ask && (
+        <main hidden={tab !== 'ask'} className="mx-auto max-w-[1320px] px-3 pb-24 sm:px-5">
           <AskAI a={a} lines={lines} />
         </main>
       )}
