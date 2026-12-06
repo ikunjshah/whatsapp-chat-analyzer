@@ -15,6 +15,21 @@
         "--strictPort"
       ],
       "port": 5173
+    },
+    {
+      "name": "vaato-preview",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "web",
+        "run",
+        "preview",
+        "--",
+        "--port",
+        "4173",
+        "--strictPort"
+      ],
+      "port": 4173
     }
   ]
 }

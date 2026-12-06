@@ -10,7 +10,8 @@ void loadTrainedLanguageModel()
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   // Receives chats shared from WhatsApp on Android (Web Share Target).
-  navigator.serviceWorker.register('/sw.js').catch(() => {})
+  // updateViaCache 'none': always check the network for a newer sw.js, so fixes reach installed apps quickly.
+  navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {})
 }
 
 // Apply the saved or system theme before the first paint (inline scripts are blocked by the CSP).

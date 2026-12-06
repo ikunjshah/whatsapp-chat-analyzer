@@ -6,6 +6,17 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# Shares from WhatsApp are POSTed to /share-target and handled by the service worker
+# (web/public/sw.js) on the device. If one ever reaches the server instead (the app
+# had not finished installing), send the person back to the app with an explanation
+# rather than a 404. In that case the browser has already sent the file; this rule
+# discards it unread (no function runs, nothing is stored) and the app asks for a re-share.
+[[redirects]]
+  from = "/share-target"
+  to = "/?shared=missing"
+  status = 302
+  force = true
+
 # connect-src backs the privacy promise: the page can only talk to its own origin and,
 # for the opt-in "Ask the chat" feature, to Google's Gemini API. Nothing else, even if a
 # dependency tried to.

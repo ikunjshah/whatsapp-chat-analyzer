@@ -48,20 +48,35 @@ export default function App() {
     [start],
   )
 
-  // Files shared from WhatsApp to the installed app arrive through the service worker.
+  // Files shared from WhatsApp to the installed app arrive through the service worker
+  // (public/sw.js), which leaves them in a cache and opens /?shared=…
   useEffect(() => {
-    if (!new URLSearchParams(location.search).has('shared')) return
+    const flag = new URLSearchParams(location.search).get('shared')
+    if (flag === null) return
     history.replaceState(null, '', '/')
-    caches
-      .open('vaato-share')
-      .then(async (c) => {
-        const res = await c.match('/shared-file')
-        if (!res) return
-        await c.delete('/shared-file')
-        const name = res.headers.get('x-file-name') ?? 'chat.zip'
-        start({ type: 'bytes', bytes: await res.arrayBuffer(), name })
-      })
-      .catch(() => {})
+    const fail = (error: string) => setState({ kind: 'idle', error })
+    const retry = 'Export the chat from WhatsApp again (Without media) and share it to Vaato, or tap Choose your chat file on this page.'
+    // "missing": the share reached the server instead of the app, which happens if the
+    // app had not finished installing. Opening it once fixes that.
+    if (flag === 'missing') return fail(`The shared chat didn’t reach Vaato because the app was still setting up. Close and reopen Vaato once, then share again. ${retry}`)
+    setState({ kind: 'working', stage: 'Opening the shared chat', p: 0 })
+    ;(async () => {
+      try {
+        const c = await caches.open('vaato-share')
+        const [file, meta, err] = await Promise.all([c.match('/shared-file'), c.match('/shared-meta'), c.match('/shared-error')])
+        await Promise.all(['/shared-file', '/shared-meta', '/shared-error'].map((k) => c.delete(k)))
+        if (!file) {
+          const reason = err ? ((await err.json()) as { reason?: string }).reason : undefined
+          return fail(reason === 'empty' ? `WhatsApp didn’t include a chat file in the share. ${retry}` : `The shared chat couldn’t be opened. ${retry}`)
+        }
+        const info = meta ? ((await meta.json()) as { name?: string }) : {}
+        const bytes = await file.arrayBuffer()
+        if (bytes.byteLength > 200 * 1024 * 1024) return fail('That file is over 200 MB. Export the chat again with "Without media".')
+        start({ type: 'bytes', bytes, name: info.name ?? 'WhatsApp chat' })
+      } catch {
+        fail(`The shared chat couldn’t be opened. ${retry}`)
+      }
+    })()
   }, [start])
 
   if (state.kind === 'ready')
